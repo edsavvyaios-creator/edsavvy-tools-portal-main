@@ -1,0 +1,21 @@
+services:
+
+  edsavvy-tools-portal:
+
+    build:
+      context: .
+      dockerfile: Dockerfile
+
+    container_name: edsavvy-tools-portal
+
+    restart: unless-stopped
+
+    ports:
+      - "8085:80"
+
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.edsavvy-tools-portal.rule=Host(`portal.edsavvy.online`)"
+      - "traefik.http.routers.edsavvy-tools-portal.entrypoints=websecure"
+      - "traefik.http.routers.edsavvy-tools-portal.tls.certresolver=letsencrypt"
+      - "traefik.http.services.edsavvy-tools-portal.loadbalancer.server.port=80"

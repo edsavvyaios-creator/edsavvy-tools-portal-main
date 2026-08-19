@@ -1,0 +1,652 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AICC Cloud — Control Center</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0a0c13;--sidebar:#0d0f17;--card:rgba(15,17,26,0.85);--card-hover:rgba(22,24,36,0.95);
+  --border:rgba(255,255,255,0.06);--border-hover:rgba(255,255,255,0.12);
+  --text:#e2e8f0;--text-dim:#94a3b8;--text-muted:#475569;--text-faint:#334155;
+  --primary:#818cf8;--primary-dim:rgba(129,140,248,0.12);
+  --pink:#f472b6;--yellow:#fbbf24;--green:#34d399;--red:#f87171;--cyan:#22d3ee;--orange:#fb923c;--purple:#a78bfa;
+  --radius:14px;--radius-sm:10px;--radius-xs:8px;
+  --shadow:0 4px 24px rgba(0,0,0,0.3);
+  --sidebar-w:260px;
+}
+html{scroll-behavior:smooth}
+body{font-family:'Inter',system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--text);line-height:1.5;min-height:100vh;display:flex}
+body::before{content:'';position:fixed;inset:0;z-index:-1;background:radial-gradient(ellipse 60% 50% at 50% 0%,rgba(99,102,241,0.04) 0%,transparent 100%)}
+a{color:var(--primary);text-decoration:none;transition:all .2s}
+a:hover{color:#a5b4fc}
+button{font-family:inherit;cursor:pointer;border:none;outline:none}
+
+/* ═══ SIDEBAR ═══ */
+.sidebar{width:var(--sidebar-w);height:100vh;position:fixed;left:0;top:0;background:var(--sidebar);border-right:1px solid var(--border);display:flex;flex-direction:column;z-index:100;transition:transform .3s ease}
+.sidebar-brand{padding:24px 20px 20px;border-bottom:1px solid var(--border)}
+.sidebar-brand h1{font-size:1.2rem;font-weight:800;background:linear-gradient(135deg,#818cf8,#a78bfa);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.sidebar-brand p{font-size:0.68rem;color:var(--text-muted);margin-top:2px}
+.sidebar-nav{flex:1;padding:12px 10px;overflow-y:auto}
+.sidebar-nav .nav-label{font-size:0.6rem;text-transform:uppercase;letter-spacing:0.1em;color:var(--text-muted);padding:16px 12px 6px;font-weight:600}
+.sidebar-nav a{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:var(--radius-xs);color:var(--text-dim);font-size:0.82rem;font-weight:500;transition:all .15s}
+.sidebar-nav a:hover{background:rgba(129,140,248,0.06);color:var(--text)}
+.sidebar-nav a.active{background:var(--primary-dim);color:var(--primary)}
+.sidebar-nav a .icon{width:20px;text-align:center;font-size:0.9rem}
+.sidebar-footer{padding:16px 20px;border-top:1px solid var(--border);font-size:0.65rem;color:var(--text-muted)}
+.sidebar-footer .status{display:flex;align-items:center;gap:6px;margin-bottom:6px}
+.sidebar-footer .status .dot{width:6px;height:6px;border-radius:50%;background:var(--green);box-shadow:0 0 8px rgba(52,211,153,0.4)}
+
+/* ═══ MAIN ═══ */
+.main{margin-left:var(--sidebar-w);flex:1;min-height:100vh;padding:0 32px 48px}
+
+/* ═══ TOP BAR ═══ */
+.topbar{display:flex;align-items:center;justify-content:space-between;padding:18px 0;border-bottom:1px solid var(--border);margin-bottom:28px;position:sticky;top:0;background:rgba(10,12,19,0.9);backdrop-filter:blur(12px);z-index:50}
+.topbar-left{display:flex;align-items:center;gap:16px}
+.topbar-left h2{font-size:1.1rem;font-weight:700}
+.topbar-right{display:flex;align-items:center;gap:12px}
+.topbar-right .time{font-size:0.78rem;color:var(--text-dim);font-variant-numeric:tabular-nums}
+.btn{padding:8px 16px;border-radius:var(--radius-xs);font-size:0.78rem;font-weight:600;transition:all .2s;display:inline-flex;align-items:center;gap:6px}
+.btn-primary{background:var(--primary);color:#fff}
+.btn-primary:hover{background:#6366f1;transform:translateY(-1px);box-shadow:0 4px 16px rgba(129,140,248,0.3)}
+.btn-ghost{background:transparent;color:var(--text-dim);border:1px solid var(--border)}
+.btn-ghost:hover{border-color:var(--primary);color:var(--primary)}
+.btn-call{background:linear-gradient(135deg,#22c55e,#16a34a);color:#fff;font-size:0.85rem;padding:10px 24px;border-radius:var(--radius-sm)}
+.btn-call:hover{transform:translateY(-2px);box-shadow:0 6px 20px rgba(34,197,94,0.35)}
+.btn-call.inactive{background:linear-gradient(135deg,#f59e0b,#d97706)}
+.btn-call.inactive:hover{box-shadow:0 6px 20px rgba(245,158,11,0.35)}
+
+/* ═══ QUICK STATS ═══ */
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:32px}
+.stat-card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:18px 20px;transition:all .2s}
+.stat-card:hover{border-color:var(--border-hover);transform:translateY(-2px)}
+.stat-card .stat-label{font-size:0.7rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.08em;font-weight:600}
+.stat-card .stat-value{font-size:1.6rem;font-weight:800;margin-top:4px}
+.stat-card .stat-sub{font-size:0.7rem;color:var(--text-dim);margin-top:2px}
+.stat-card.purple .stat-value{color:var(--purple)}
+.stat-card.green .stat-value{color:var(--green)}
+.stat-card.yellow .stat-value{color:var(--yellow)}
+.stat-card.cyan .stat-value{color:var(--cyan)}
+
+/* ═══ SECTION ═══ */
+.section{margin-bottom:36px}
+.section-head{display:flex;align-items:center;gap:10px;margin-bottom:16px}
+.section-head .sec-icon{width:32px;height:32px;border-radius:var(--radius-xs);display:flex;align-items:center;justify-content:center;font-size:0.9rem}
+.section-head h3{font-size:0.95rem;font-weight:700}
+.section-head .count{font-size:0.65rem;padding:2px 8px;border-radius:8px;background:rgba(255,255,255,0.04);color:var(--text-muted);margin-left:auto}
+
+/* ═══ AGENT CARDS ═══ */
+.agents-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px}
+.agent-card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:24px;position:relative;overflow:hidden;transition:all .25s}
+.agent-card:hover{border-color:var(--border-hover);box-shadow:var(--shadow);transform:translateY(-2px)}
+.agent-card .agent-header{display:flex;align-items:center;gap:14px;margin-bottom:14px}
+.agent-card .agent-avatar{width:52px;height:52px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:1.4rem;font-weight:700;color:#fff}
+.agent-card .agent-avatar.sara{background:linear-gradient(135deg,#818cf8,#6366f1)}
+.agent-card .agent-avatar.zara{background:linear-gradient(135deg,#f472b6,#ec4899)}
+.agent-card .agent-name{font-size:1rem;font-weight:700}
+.agent-card .agent-role{font-size:0.72rem;color:var(--text-dim)}
+.agent-card .agent-desc{font-size:0.78rem;color:var(--text-dim);margin-bottom:16px;line-height:1.5}
+.agent-card .agent-tags{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px}
+.agent-card .tag{font-size:0.6rem;padding:3px 8px;border-radius:6px;font-weight:600}
+.tag-live{background:rgba(52,211,153,0.12);color:#34d399;border:1px solid rgba(52,211,153,0.2)}
+.tag-beta{background:rgba(251,191,36,0.12);color:#fbbf24;border:1px solid rgba(251,191,36,0.2)}
+.tag-urdu{background:rgba(244,114,182,0.12);color:#f472b6;border:1px solid rgba(244,114,182,0.2)}
+.tag-en{background:rgba(129,140,248,0.12);color:#818cf8;border:1px solid rgba(129,140,248,0.2)}
+.agent-card .agent-actions{display:flex;gap:10px}
+.agent-card .agent-actions .btn{flex:1;justify-content:center}
+
+/* ═══ ODOO APPS ═══ */
+.odoo-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px}
+.odoo-app{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:20px 14px;text-align:center;transition:all .2s;cursor:pointer;display:block}
+.odoo-app:hover{border-color:var(--border-hover);transform:translateY(-3px);box-shadow:var(--shadow)}
+.odoo-app .odoo-icon{width:48px;height:48px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:1.3rem;margin:0 auto 10px}
+.odoo-app .odoo-name{font-size:0.78rem;font-weight:600;color:var(--text)}
+.odoo-app .odoo-desc{font-size:0.62rem;color:var(--text-muted);margin-top:3px}
+
+/* ═══ TOOL GRID ═══ */
+.tools-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
+.tool-card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius-sm);padding:16px 18px;transition:all .2s;display:block}
+.tool-card:hover{border-color:var(--border-hover);transform:translateY(-1px);box-shadow:0 4px 16px rgba(0,0,0,0.2)}
+.tool-card .tool-head{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+.tool-card .tool-icon{width:32px;height:32px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:0.85rem}
+.tool-card .tool-name{font-size:0.82rem;font-weight:600}
+.tool-card .tool-desc{font-size:0.7rem;color:var(--text-dim);line-height:1.4}
+.tool-card .tool-status{display:inline-flex;align-items:center;gap:4px;font-size:0.6rem;margin-top:8px;color:var(--green);font-weight:600}
+.tool-card .tool-status::before{content:'';width:5px;height:5px;border-radius:50%;background:var(--green)}
+.tool-card .tool-status.offline{color:var(--red)}
+.tool-card .tool-status.offline::before{background:var(--red)}
+
+/* ═══ QUICK LINKS ═══ */
+.links-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
+.link-card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius-xs);padding:14px 16px;display:flex;align-items:center;gap:12px;transition:all .2s}
+.link-card:hover{border-color:var(--border-hover);transform:translateY(-1px)}
+.link-card .link-icon{width:36px;height:36px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:1rem;flex-shrink:0}
+.link-card .link-info .link-name{font-size:0.8rem;font-weight:600}
+.link-card .link-info .link-url{font-size:0.62rem;color:var(--text-muted);margin-top:1px}
+
+/* ═══ NOTIFICATION BANNER ═══ */
+.notif-bar{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:14px 20px;margin-bottom:28px;display:flex;align-items:center;gap:12px}
+.notif-bar .notif-icon{font-size:1.1rem}
+.notif-bar .notif-text{font-size:0.78rem;color:var(--text-dim);flex:1}
+.notif-bar .notif-text strong{color:var(--text)}
+.notif-bar .notif-close{color:var(--text-muted);font-size:1rem;padding:4px;transition:color .2s}
+.notif-bar .notif-close:hover{color:var(--text)}
+
+/* ═══ FOOTER ═══ */
+.footer{text-align:center;padding:32px 0;color:var(--text-muted);font-size:0.7rem;border-top:1px solid var(--border);margin-top:32px}
+.footer a{color:var(--primary)}
+
+/* ═══ RESPONSIVE ═══ */
+.menu-toggle{display:none;position:fixed;top:16px;left:16px;z-index:200;width:40px;height:40px;border-radius:10px;background:var(--card);border:1px solid var(--border);color:var(--text);font-size:1.1rem;align-items:center;justify-content:center}
+.sidebar-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:99}
+
+/* ≤1200px — tighten padding, shrink sidebar */
+@media(max-width:1200px){
+  .main{padding:0 24px 40px}
+  .stats{grid-template-columns:repeat(2,1fr)}
+}
+
+/* ≤900px — sidebar collapses, mobile layout */
+@media(max-width:900px){
+  .sidebar{transform:translateX(-100%)}
+  .sidebar.open{transform:translateX(0)}
+  .sidebar-overlay.open{display:block}
+  .main{margin-left:0;padding:12px 16px 32px;padding-top:60px}
+  .menu-toggle{display:flex}
+  .stats{grid-template-columns:repeat(2,1fr)}
+  .agents-grid{grid-template-columns:1fr}
+  .odoo-grid{grid-template-columns:repeat(3,1fr)}
+  .tools-grid{grid-template-columns:repeat(2,1fr)}
+  .links-grid{grid-template-columns:repeat(2,1fr)}
+  .topbar{flex-wrap:wrap;gap:8px}
+  .topbar-right{gap:8px}
+}
+
+/* ≤600px — phone portrait */
+@media(max-width:600px){
+  .main{padding:12px 12px 24px;padding-top:56px}
+  .topbar-left h2{font-size:0.95rem}
+  .stats{grid-template-columns:1fr 1fr;gap:10px}
+  .stat-card{padding:14px 16px}
+  .stat-card .stat-value{font-size:1.3rem}
+  .odoo-grid{grid-template-columns:repeat(2,1fr);gap:10px}
+  .odoo-app{padding:14px 10px}
+  .odoo-app .odoo-icon{width:40px;height:40px;font-size:1.1rem}
+  .odoo-app .odoo-name{font-size:0.72rem}
+  .tools-grid{grid-template-columns:1fr}
+  .links-grid{grid-template-columns:1fr}
+  .agent-card{padding:18px}
+  .section-head h3{font-size:0.88rem}
+  .btn-call{font-size:0.78rem;padding:9px 18px}
+  .btn{font-size:0.72rem;padding:7px 12px}
+}
+
+/* ≤400px — very small phones (320px-400px) */
+@media(max-width:400px){
+  .main{padding:10px 10px 20px;padding-top:52px}
+  .stats{grid-template-columns:1fr;gap:8px}
+  .stat-card{padding:12px 14px}
+  .stat-card .stat-value{font-size:1.2rem}
+  .odoo-grid{grid-template-columns:repeat(2,1fr);gap:8px}
+  .odoo-app{padding:12px 8px}
+  .odoo-app .odoo-icon{width:36px;height:36px;font-size:1rem;border-radius:10px}
+  .odoo-app .odoo-name{font-size:0.68rem}
+  .odoo-app .odoo-desc{font-size:0.56rem}
+  .agent-card{padding:14px}
+  .agent-card .agent-avatar{width:44px;height:44px;font-size:1.1rem}
+  .agent-card .agent-name{font-size:0.88rem}
+  .agent-card .agent-desc{font-size:0.72rem}
+  .btn-call{font-size:0.72rem;padding:8px 14px}
+  .notif-bar{padding:10px 14px}
+  .notif-bar .notif-text{font-size:0.72rem}
+  .sidebar-brand{padding:18px 16px 14px}
+  .sidebar-brand h1{font-size:1.05rem}
+}
+
+/* ≥1440px — large desktops */
+@media(min-width:1441px){
+  :root{--sidebar-w:280px}
+  .main{padding:0 48px 56px}
+  .topbar-left h2{font-size:1.25rem}
+  .stat-card .stat-value{font-size:1.8rem}
+  .odoo-grid{grid-template-columns:repeat(auto-fill,minmax(160px,1fr))}
+  .agents-grid{grid-template-columns:repeat(auto-fill,minmax(380px,1fr))}
+}
+
+/* ≥1920px — 2K/4K */
+@media(min-width:1921px){
+  :root{--sidebar-w:300px}
+  .main{padding:0 64px 64px;max-width:1800px}
+  .stats{grid-template-columns:repeat(4,1fr);gap:20px}
+  .stat-card{padding:24px 28px}
+  .stat-card .stat-value{font-size:2.2rem}
+  .odoo-grid{grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:16px}
+  .tools-grid{grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}
+  .agents-grid{grid-template-columns:repeat(auto-fill,minmax(420px,1fr))}
+  .section-head h3{font-size:1.1rem}
+  .btn{font-size:0.85rem;padding:10px 20px}
+}
+
+/* ═══ SCROLLBAR ═══ */
+::-webkit-scrollbar{width:5px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:rgba(129,140,248,0.15);border-radius:3px}
+</style>
+</head>
+<body>
+
+<!-- ═══ MOBILE MENU ═══ -->
+<button class="menu-toggle" onclick="toggleSidebar()">☰</button>
+<div class="sidebar-overlay" id="sidebarOverlay" onclick="toggleSidebar()"></div>
+
+<!-- ═══ SIDEBAR ═══ -->
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-brand">
+    <h1>AICC Cloud</h1>
+    <p>Edsavvy Solutions</p>
+  </div>
+  <nav class="sidebar-nav">
+    <div class="nav-label">Main</div>
+    <a href="#dashboard" class="active"><span class="icon">📊</span> Dashboard</a>
+    <a href="#agents"><span class="icon">🤖</span> AI Agents</a>
+    <a href="#make-call"><span class="icon">📞</span> Make a Call</a>
+    <div class="nav-label">Business Apps</div>
+    <a href="#odoo"><span class="icon">🏢</span> Odoo ERP</a>
+    <a href="#n8n"><span class="icon">⚡</span> Workflows</a>
+    <a href="#tools"><span class="icon">🔧</span> Backend Services</a>
+    <div class="nav-label">Communication</div>
+    <a href="#ntfy"><span class="icon">🔔</span> Notifications</a>
+    <div class="nav-label">Quick Links</div>
+    <a href="#links"><span class="icon">🔗</span> All Links</a>
+  </nav>
+  <div class="sidebar-footer">
+    <div class="status"><span class="dot"></span> 4 Services Online</div>
+    <div>v1.0 · AICC Cloud</div>
+  </div>
+</aside>
+
+<!-- ═══ MAIN CONTENT ═══ -->
+<div class="main">
+
+  <!-- TOP BAR -->
+  <div class="topbar">
+    <div class="topbar-left">
+      <h2 id="pageTitle">Dashboard</h2>
+    </div>
+    <div class="topbar-right">
+      <span class="time" id="clock"></span>
+      <a href="https://dograh-xn3g.srv1830130.hstgr.cloud" target="_blank" class="btn btn-ghost">Open Dograh</a>
+      <a href="https://odoo-cdx7.srv1830130.hstgr.cloud" target="_blank" class="btn btn-primary">Open ERP</a>
+    </div>
+  </div>
+
+  <!-- NOTIFICATION -->
+  <div class="notif-bar" id="notifBar">
+    <span class="notif-icon">📢</span>
+    <span class="notif-text"><strong>Sara (WF15)</strong> is live on v87 — 13 nodes, 20 edges. Odoo connected via Hostinger direct. 4 services operational.</span>
+    <button class="notif-close" onclick="document.getElementById('notifBar').style.display='none'">✕</button>
+  </div>
+
+  <!-- ═══ DASHBOARD ═══ -->
+  <div id="dashboard">
+    <div class="stats">
+      <div class="stat-card purple">
+        <div class="stat-label">AI Agents</div>
+        <div class="stat-value">2</div>
+        <div class="stat-sub">Sara · Zara</div>
+      </div>
+      <div class="stat-card green">
+        <div class="stat-label">Online Services</div>
+        <div class="stat-value">4</div>
+        <div class="stat-sub">Dograh · n8n · Odoo · ntfy</div>
+      </div>
+      <div class="stat-card yellow">
+        <div class="stat-label">Workflows</div>
+        <div class="stat-value">10</div>
+        <div class="stat-sub">n8n webhook functions</div>
+      </div>
+      <div class="stat-card cyan">
+        <div class="stat-label">Dograh Tools</div>
+        <div class="stat-value">15</div>
+        <div class="stat-sub">CRM · Tickets · Bookings · Alerts</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ AI AGENTS ═══ -->
+  <section class="section" id="agents">
+    <div class="section-head">
+      <div class="sec-icon" style="background:rgba(129,140,248,0.1);color:var(--primary);border:1px solid rgba(129,140,248,0.2)">🤖</div>
+      <h3>AI Voice Agents</h3>
+      <span class="count">2 agents</span>
+    </div>
+    <div class="agents-grid">
+      <!-- Sara -->
+      <div class="agent-card">
+        <div class="agent-header">
+          <div class="agent-avatar sara">S</div>
+          <div><div class="agent-name">Sara</div><div class="agent-role">English Receptionist · WF#15</div></div>
+        </div>
+        <div class="agent-desc">Full-stack receptionist — CRM lookup, ticket creation, booking, sales qualification, human escalation. 13 nodes, 20 edges, production v87.</div>
+        <div class="agent-tags">
+          <span class="tag tag-live">LIVE v87</span>
+          <span class="tag tag-en">English</span>
+        </div>
+        <div class="agent-actions">
+          <a href="https://dograh-xn3g.srv1830130.hstgr.cloud" target="_blank" class="btn btn-call">📞 Call Sara</a>
+          <a href="https://dograh-xn3g.srv1830130.hstgr.cloud" target="_blank" class="btn btn-ghost">Open Console</a>
+        </div>
+      </div>
+      <!-- Zara -->
+      <div class="agent-card">
+        <div class="agent-header">
+          <div class="agent-avatar zara">Z</div>
+          <div><div class="agent-name">Zara</div><div class="agent-role">Urdu Receptionist · WF#17</div></div>
+        </div>
+        <div class="agent-desc">Urdu/English bilingual agent — Deepgram multilingual STT, Uplift TTS for Urdu, cross-language routing. Active in Dograh.</div>
+        <div class="agent-tags">
+          <span class="tag tag-live">ACTIVE</span>
+          <span class="tag tag-urdu">Urdu</span>
+        </div>
+        <div class="agent-actions">
+          <a href="https://dograh-xn3g.srv1830130.hstgr.cloud" target="_blank" class="btn btn-call inactive">📞 Call Zara</a>
+          <a href="https://dograh-xn3g.srv1830130.hstgr.cloud" target="_blank" class="btn btn-ghost">Open Console</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══ MAKE A CALL ═══ -->
+  <section class="section" id="make-call">
+    <div class="section-head">
+      <div class="sec-icon" style="background:rgba(34,197,94,0.1);color:#22c55e;border:1px solid rgba(34,197,94,0.2)">📞</div>
+      <h3>Quick Call</h3>
+    </div>
+    <div style="display:flex;gap:12px;flex-wrap:wrap">
+      <a href="https://dograh-xn3g.srv1830130.hstgr.cloud" target="_blank" class="btn btn-call">📞 Call Sara (English)</a>
+      <a href="https://dograh-xn3g.srv1830130.hstgr.cloud" target="_blank" class="btn btn-call inactive">📞 Call Zara (Urdu)</a>
+    </div>
+  </section>
+
+  <!-- ═══ ODOO APPS ═══ -->
+  <section class="section" id="odoo">
+    <div class="section-head">
+      <div class="sec-icon" style="background:rgba(52,211,153,0.1);color:var(--green);border:1px solid rgba(52,211,153,0.2)">🏢</div>
+      <h3>Odoo 18 ERP Apps</h3>
+      <span class="count">8 apps</span>
+    </div>
+    <div class="odoo-grid">
+      <a href="https://odoo-cdx7.srv1830130.hstgr.cloud/web#action=mail.action_discuss" target="_blank" class="odoo-app">
+        <div class="odoo-icon" style="background:rgba(129,140,248,0.1);color:var(--primary)">💬</div>
+        <div class="odoo-name">Discuss</div>
+        <div class="odoo-desc">Internal messaging</div>
+      </a>
+      <a href="https://odoo-cdx7.srv1830130.hstgr.cloud/web#action=base.action_partner_form" target="_blank" class="odoo-app">
+        <div class="odoo-icon" style="background:rgba(52,211,153,0.1);color:var(--green)">👥</div>
+        <div class="odoo-name">Contacts</div>
+        <div class="odoo-desc">Contact database</div>
+      </a>
+      <a href="https://odoo-cdx7.srv1830130.hstgr.cloud/web#action=calendar.action_calendar_event" target="_blank" class="odoo-app">
+        <div class="odoo-icon" style="background:rgba(251,191,36,0.1);color:var(--yellow)">📅</div>
+        <div class="odoo-name">Calendar</div>
+        <div class="odoo-desc">Events & bookings</div>
+      </a>
+      <a href="https://odoo-cdx7.srv1830130.hstgr.cloud/odoo/crm" target="_blank" class="odoo-app">
+        <div class="odoo-icon" style="background:rgba(244,114,182,0.1);color:var(--pink)">📈</div>
+        <div class="odoo-name">CRM</div>
+        <div class="odoo-desc">Lead pipeline</div>
+      </a>
+      <a href="https://odoo-cdx7.srv1830130.hstgr.cloud/odoo/helpdesk-dashboard" target="_blank" class="odoo-app">
+        <div class="odoo-icon" style="background:rgba(34,211,238,0.1);color:var(--cyan)">🎧</div>
+        <div class="odoo-name">Helpdesk</div>
+        <div class="odoo-desc">Support tickets</div>
+      </a>
+      <a href="https://odoo-cdx7.srv1830130.hstgr.cloud/web#action=sale.action_orders" target="_blank" class="odoo-app">
+        <div class="odoo-icon" style="background:rgba(167,139,250,0.1);color:var(--purple)">💰</div>
+        <div class="odoo-name">Sales</div>
+        <div class="odoo-desc">Orders & quotations</div>
+      </a>
+      <a href="https://odoo-cdx7.srv1830130.hstgr.cloud/web#action=account.action_account_config" target="_blank" class="odoo-app">
+        <div class="odoo-icon" style="background:rgba(251,146,60,0.1);color:var(--orange)">🧾</div>
+        <div class="odoo-name">Invoicing</div>
+        <div class="odoo-desc">Bills & invoices</div>
+      </a>
+      <a href="https://odoo-cdx7.srv1830130.hstgr.cloud/odoo/dashboards?dashboard_id=2" target="_blank" class="odoo-app">
+        <div class="odoo-icon" style="background:rgba(148,163,184,0.1);color:var(--text-dim)">📊</div>
+        <div class="odoo-name">Dashboard</div>
+        <div class="odoo-desc">Business insights</div>
+      </a>
+    </div>
+  </section>
+
+  <!-- ═══ WORKFLOWS ═══ -->
+  <section class="section" id="n8n">
+    <div class="section-head">
+      <div class="sec-icon" style="background:rgba(251,191,36,0.1);color:var(--yellow);border:1px solid rgba(251,191,36,0.2)">⚡</div>
+      <h3>n8n Workflows</h3>
+      <span class="count">10 active</span>
+    </div>
+    <div class="tools-grid">
+      <a href="https://n8n-lg8f.srv1830130.hstgr.cloud" target="_blank" class="tool-card">
+        <div class="tool-head">
+          <div class="tool-icon" style="background:rgba(251,191,36,0.1);color:var(--yellow)">⚡</div>
+          <div class="tool-name">n8n Dashboard</div>
+        </div>
+        <div class="tool-desc">Workflow automation platform · Manage all webhooks</div>
+        <div class="tool-status">Operational</div>
+      </a>
+      <div class="tool-card">
+        <div class="tool-head">
+          <div class="tool-icon" style="background:rgba(52,211,153,0.1);color:var(--green)">🔍</div>
+          <div class="tool-name">Search CRM</div>
+        </div>
+        <div class="tool-desc">Odoo XMLRPC · Phone/email/name lookup</div>
+        <div class="tool-status">Active</div>
+      </div>
+      <div class="tool-card">
+        <div class="tool-head">
+          <div class="tool-icon" style="background:rgba(129,140,248,0.1);color:var(--primary)">👤</div>
+          <div class="tool-name">Create Lead</div>
+        </div>
+        <div class="tool-desc">Odoo lead creation · Auto-search first</div>
+        <div class="tool-status">Active</div>
+      </div>
+      <div class="tool-card">
+        <div class="tool-head">
+          <div class="tool-icon" style="background:rgba(244,114,182,0.1);color:var(--pink)">🎫</div>
+          <div class="tool-name">Create Ticket</div>
+        </div>
+        <div class="tool-desc">Helpdesk ticket creation · Priority auto-assign</div>
+        <div class="tool-status">Active</div>
+      </div>
+      <div class="tool-card">
+        <div class="tool-head">
+          <div class="tool-icon" style="background:rgba(167,139,250,0.1);color:var(--purple)">✏️</div>
+          <div class="tool-name">Update Lead</div>
+        </div>
+        <div class="tool-desc">Lead notes/chatter updates</div>
+        <div class="tool-status">Active</div>
+      </div>
+      <div class="tool-card">
+        <div class="tool-head">
+          <div class="tool-icon" style="background:rgba(34,211,238,0.1);color:var(--cyan)">📝</div>
+          <div class="tool-name">Update Ticket</div>
+        </div>
+        <div class="tool-desc">Ticket notes/chatter updates</div>
+        <div class="tool-status">Active</div>
+      </div>
+      <div class="tool-card">
+        <div class="tool-head">
+          <div class="tool-icon" style="background:rgba(148,163,184,0.1);color:var(--text-dim)">🔎</div>
+          <div class="tool-name">Search Ticket</div>
+        </div>
+        <div class="tool-desc">Helpdesk ticket search · Stage + notes</div>
+        <div class="tool-status">Active</div>
+      </div>
+      <div class="tool-card">
+        <div class="tool-head">
+          <div class="tool-icon" style="background:rgba(251,191,36,0.1);color:var(--yellow)">📅</div>
+          <div class="tool-name">Create Booking</div>
+        </div>
+        <div class="tool-desc">Calendar event creation</div>
+        <div class="tool-status">Active</div>
+      </div>
+      <div class="tool-card">
+        <div class="tool-head">
+          <div class="tool-icon" style="background:rgba(52,211,153,0.1);color:var(--green)">✅</div>
+          <div class="tool-name">Check Availability</div>
+        </div>
+        <div class="tool-desc">Calendar slot check · Time range query</div>
+        <div class="tool-status">Active</div>
+      </div>
+      <div class="tool-card">
+        <div class="tool-head">
+          <div class="tool-icon" style="background:rgba(244,114,182,0.1);color:var(--pink)">📦</div>
+          <div class="tool-name">Fetch Order</div>
+        </div>
+        <div class="tool-desc">Odoo sale order status lookup</div>
+        <div class="tool-status">Active</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══ BACKEND SERVICES ═══ -->
+  <section class="section" id="tools">
+    <div class="section-head">
+      <div class="sec-icon" style="background:rgba(167,139,250,0.1);color:var(--purple);border:1px solid rgba(167,139,250,0.2)">🔧</div>
+      <h3>Backend Services</h3>
+      <span class="count">4 services</span>
+    </div>
+    <div class="tools-grid">
+      <a href="https://dograh-xn3g.srv1830130.hstgr.cloud" target="_blank" class="tool-card">
+        <div class="tool-head">
+          <div class="tool-icon" style="background:rgba(129,140,248,0.1);color:var(--primary)">🧠</div>
+          <div class="tool-name">Dograh Voice AI</div>
+        </div>
+        <div class="tool-desc">Voice AI orchestration · Workflow engine · RAG · 15 tools</div>
+        <div class="tool-status">Operational</div>
+      </a>
+      <a href="https://odoo-cdx7.srv1830130.hstgr.cloud" target="_blank" class="tool-card">
+        <div class="tool-head">
+          <div class="tool-icon" style="background:rgba(52,211,153,0.1);color:var(--green)">🏢</div>
+          <div class="tool-name">Odoo 18 ERP</div>
+        </div>
+        <div class="tool-desc">CRM · Sales · Calendar · Helpdesk · XMLRPC</div>
+        <div class="tool-status">Operational</div>
+      </a>
+      <a href="https://n8n-lg8f.srv1830130.hstgr.cloud" target="_blank" class="tool-card">
+        <div class="tool-head">
+          <div class="tool-icon" style="background:rgba(251,191,36,0.1);color:var(--yellow)">⚡</div>
+          <div class="tool-name">n8n Workflows</div>
+        </div>
+        <div class="tool-desc">Webhook automation · Dograh ↔ Odoo glue</div>
+        <div class="tool-status">Operational</div>
+      </a>
+      <a href="https://ntfy-sfe9.srv1830130.hstgr.cloud" target="_blank" class="tool-card">
+        <div class="tool-head">
+          <div class="tool-icon" style="background:rgba(251,191,36,0.1);color:var(--yellow)">🔔</div>
+          <div class="tool-name">ntfy Push Alerts</div>
+        </div>
+        <div class="tool-desc">Real-time notifications from agents</div>
+        <div class="tool-status">Operational</div>
+      </a>
+    </div>
+  </section>
+
+  <!-- ═══ NOTIFICATIONS ═══ -->
+  <section class="section" id="ntfy">
+    <div class="section-head">
+      <div class="sec-icon" style="background:rgba(251,191,36,0.1);color:var(--yellow);border:1px solid rgba(251,191,36,0.2)">🔔</div>
+      <h3>Notification Channels</h3>
+    </div>
+    <div class="links-grid">
+      <a href="https://ntfy-sfe9.srv1830130.hstgr.cloud" target="_blank" class="link-card">
+        <div class="link-icon" style="background:rgba(251,191,36,0.1);color:var(--yellow)">🔔</div>
+        <div class="link-info"><div class="link-name">ntfy Dashboard</div><div class="link-url">All push alerts</div></div>
+      </a>
+      <a href="https://ntfy-sfe9.srv1830130.hstgr.cloud/receptionist" target="_blank" class="link-card">
+        <div class="link-icon" style="background:rgba(52,211,153,0.1);color:var(--green)">📞</div>
+        <div class="link-info"><div class="link-name">Receptionist Alerts</div><div class="link-url">receptionist topic</div></div>
+      </a>
+      <a href="https://ntfy-sfe9.srv1830130.hstgr.cloud/aicc-crm" target="_blank" class="link-card">
+        <div class="link-icon" style="background:rgba(129,140,248,0.1);color:var(--primary)">📈</div>
+        <div class="link-info"><div class="link-name">CRM Alerts</div><div class="link-url">aicc-crm topic</div></div>
+      </a>
+      <a href="https://ntfy-sfe9.srv1830130.hstgr.cloud/aicc-support" target="_blank" class="link-card">
+        <div class="link-icon" style="background:rgba(244,114,182,0.1);color:var(--pink)">🎧</div>
+        <div class="link-info"><div class="link-name">Support Alerts</div><div class="link-url">aicc-support topic</div></div>
+      </a>
+    </div>
+  </section>
+
+  <!-- ═══ ALL QUICK LINKS ═══ -->
+  <section class="section" id="links">
+    <div class="section-head">
+      <div class="sec-icon" style="background:rgba(34,211,238,0.1);color:var(--cyan);border:1px solid rgba(34,211,238,0.2)">🔗</div>
+      <h3>All Quick Links</h3>
+    </div>
+    <div class="links-grid">
+      <a href="https://dograh-xn3g.srv1830130.hstgr.cloud" target="_blank" class="link-card">
+        <div class="link-icon" style="background:rgba(129,140,248,0.1);color:var(--primary)">🧠</div>
+        <div class="link-info"><div class="link-name">Dograh Console</div><div class="link-url">dograh-xn3g.srv1830130.hstgr.cloud</div></div>
+      </a>
+      <a href="https://n8n-lg8f.srv1830130.hstgr.cloud" target="_blank" class="link-card">
+        <div class="link-icon" style="background:rgba(251,191,36,0.1);color:var(--yellow)">⚡</div>
+        <div class="link-info"><div class="link-name">n8n Workflows</div><div class="link-url">n8n-lg8f.srv1830130.hstgr.cloud</div></div>
+      </a>
+      <a href="https://odoo-cdx7.srv1830130.hstgr.cloud" target="_blank" class="link-card">
+        <div class="link-icon" style="background:rgba(52,211,153,0.1);color:var(--green)">🏢</div>
+        <div class="link-info"><div class="link-name">Odoo ERP</div><div class="link-url">odoo-cdx7.srv1830130.hstgr.cloud</div></div>
+      </a>
+      <a href="https://ntfy-sfe9.srv1830130.hstgr.cloud" target="_blank" class="link-card">
+        <div class="link-icon" style="background:rgba(244,114,182,0.1);color:var(--pink)">🔔</div>
+        <div class="link-info"><div class="link-name">ntfy Alerts</div><div class="link-url">ntfy-sfe9.srv1830130.hstgr.cloud</div></div>
+      </a>
+    </div>
+  </section>
+
+  <!-- FOOTER -->
+  <footer class="footer">
+    <p>AICC Cloud — Edsavvy Solutions · Enterprise Voice AI Platform</p>
+    <p style="margin-top:4px">Hostinger VPS · Ubuntu 24.04 · Docker · Dograh v1.42</p>
+  </footer>
+
+</div><!-- /main -->
+
+
+
+<script>
+function updateClock(){
+  const now=new Date();
+  const opts={timeZone:'Asia/Karachi',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:true};
+  document.getElementById('clock').textContent=now.toLocaleTimeString('en-PK',opts)+' PKT';
+}
+setInterval(updateClock,1000);updateClock();
+
+function toggleSidebar(){
+  document.getElementById('sidebar').classList.toggle('open');
+  document.getElementById('sidebarOverlay').classList.toggle('open');
+}
+
+document.querySelectorAll('.sidebar-nav a').forEach(a=>{
+  a.addEventListener('click',function(){
+    document.querySelectorAll('.sidebar-nav a').forEach(x=>x.classList.remove('active'));
+    this.classList.add('active');
+    if(window.innerWidth<=900)toggleSidebar();
+  });
+});
+
+
+const observer=new IntersectionObserver(entries=>{
+  entries.forEach(e=>{if(e.isIntersecting){e.target.style.opacity='1';e.target.style.transform='translateY(0)'}});
+},{threshold:0.1});
+document.querySelectorAll('.section,.stat-card,.agent-card,.odoo-app,.tool-card,.link-card').forEach(el=>{
+  el.style.opacity='0';el.style.transform='translateY(16px)';el.style.transition='opacity .5s ease,transform .5s ease';
+  observer.observe(el);
+});
+</script>
+</body>
+</html>
